@@ -50,78 +50,83 @@ def dfs(g, start):
 
 def find_cycles(g):
     """Tìm các chu trình trong đồ thị có hướng bằng DFS ba màu.
-    Trắng: chưa thăm; xám: đang nằm trên ngăn xếp DFS;
-    đen: đã duyệt xong. Mỗi chu trình được trả về dưới dạng
+    0 (Trắng): chưa thăm; 1 (Xám): đang duyệt; 2 (Đen): đã duyệt xong.
     """
-    WHITE, GRAY, BLACK = 0, 1, 2
-    color = {}
-    parent = {}
-    cycles = []
-    seen_cycles = set()
+    CHUA_THAM = 0
+    DANG_DUYET = 1
+    DA_XONG = 2
 
-    vertices = set(g)
-    for neighbors in g.values():
-        for ke, _ in neighbors:
-            vertices.add(ke)
+    mau = {}
+    danh_sach_chu_trinh = []
+    chu_trinh_da_co = set()
 
-    def visit(dinh):
-        color[dinh] = GRAY
+    tap_dinh = set(g)
+    for danh_sach_ke in g.values():
+        for dinh_ke, _ in danh_sach_ke:
+            tap_dinh.add(dinh_ke)
 
-        for ke, _ in g.get(dinh, []):
-            state = color.get(ke, WHITE)
+    def tham_dinh(dinh_hien_tai, duong_di):
+        mau[dinh_hien_tai] = DANG_DUYET
+        duong_di.append(dinh_hien_tai)
 
-            if state == WHITE:
-                parent[ke] = dinh
-                visit(ke)
-            elif state == GRAY:
-                path = [dinh]
-                current = dinh
-                while current != ke:
-                    current = parent[current]
-                    path.append(current)
-                path.reverse()
-                cycle = path + [ke]
+        for dinh_ke, _ in g.get(dinh_hien_tai, []):
+            trang_thai = mau.get(dinh_ke, CHUA_THAM)
 
-                body = cycle[:-1]
-                if body:
-                    rotations = [
-                        tuple(body[i:] + body[:i])
-                        for i in range(len(body))
-                    ]
-                    key = min(rotations)
-                    if key not in seen_cycles:
-                        seen_cycles.add(key)
-                        cycles.append(cycle)
+            if trang_thai == CHUA_THAM:
+                tham_dinh(dinh_ke, duong_di)
+            elif trang_thai == DANG_DUYET and dinh_ke in duong_di:
+                vi_tri_bat_dau = duong_di.index(dinh_ke)
+                doan_vong = duong_di[vi_tri_bat_dau:]
+                chu_trinh = list(doan_vong) + [dinh_ke]
 
-        color[dinh] = BLACK
+                # Tìm dạng chuẩn nhỏ nhất theo thứ tự từ điển để chống trùng chu trình
+                cac_cach_xoay = []
+                for buoc_xoay in range(len(doan_vong)):
+                    mang_xoay = tuple(doan_vong[buoc_xoay:] + doan_vong[:buoc_xoay])
+                    cac_cach_xoay.append(mang_xoay)
 
-    for dinh in vertices:
-        if color.get(dinh, WHITE) == WHITE:
-            parent[dinh] = None
-            visit(dinh)
+                khoa_chuan = min(cac_cach_xoay)
+                if khoa_chuan not in chu_trinh_da_co:
+                    chu_trinh_da_co.add(khoa_chuan)
+                    danh_sach_chu_trinh.append(chu_trinh)
 
-    return cycles
-    
-def find_shell_transfers(g, source, target, shell_nodes,
-                         max_depth=4, min_weight=0):
-    """BFS tìm các đường chuyển tiền source, target chỉ đi qua
-    công ty bình phong. Trả về danh sách đường đi."""
+        duong_di.pop()
+        mau[dinh_hien_tai] = DA_XONG
+
+    for dinh in tap_dinh:
+        if mau.get(dinh, CHUA_THAM) == CHUA_THAM:
+            tham_dinh(dinh, [])
+
+    return danh_sach_chu_trinh
+
+
+def find_shell_transfers(
+    g, source, target, shell_nodes, max_depth=5, min_weight=0
+):
+    """BFS tìm các đường đi từ source đến target chỉ đi qua các nút trong shell_nodes."""
     hangdoi = deque([(source, [source])])
-    results = []
+    ket_qua = []
 
     while hangdoi:
-        dinh, path = hangdoi.popleft()
-        if len(path) - 1 >= max_depth:
+        dinh_hien_tai, duong_di = hangdoi.popleft()
+        so_buoc_da_di = len(duong_di) - 1
+
+        if so_buoc_da_di >= max_depth:
             continue
 
-        for ke, w in g.get(dinh, []):
-            if w < min_weight or ke in path:
+        for dinh_ke, trong_so in g.get(dinh_hien_tai, []):
+            if trong_so < min_weight:
                 continue
-            if ke == target:
-                if len(path) > 1:  
-                    results.append(path + [ke])
+            if dinh_ke in duong_di:
                 continue
-            if ke in shell_nodes:
-                hangdoi.append((ke, path + [ke]))
 
-    return results
+            if dinh_ke == target:
+                # Chỉ nhận đường đi có đi qua ít nhất 1 công ty bình phong trung gian
+                if len(duong_di) > 1:
+                    ket_qua.append(duong_di + [dinh_ke])
+                continue
+
+            if dinh_ke in shell_nodes:
+                hangdoi.append((dinh_ke, duong_di + [dinh_ke]))
+
+    return ket_qua
