@@ -59,7 +59,7 @@ def aql_bfs(
     max_depth = max(1, int(max_depth))
     query = f"""
         FOR v, e, p IN 1..@max_depth {direction} @start_id GRAPH @graph_name
-            OPTIONS {{ bfs: true, uniqueVertices: 'path' }}
+            OPTIONS {{ bfs: true, uniqueVertices: 'global' }}
             RETURN {{
                 vertex: v._key,
                 name: v.name,
@@ -154,7 +154,7 @@ def aql_shortest_path(
     direction: str = "OUTBOUND",
     use_weight: bool = False,
 ) -> Dict[str, Any]:
-    """Tìm đường đi ngắn nhất từ start_key tới target_key bằng AQL."""
+    """Tìm đường đi ngắn nhất từ start_key tới target_key bằng AQL SHORTEST_PATH."""
     direction = _normalize_direction(direction)
     weight_opt = (
         "OPTIONS { weightAttribute: 'weight', defaultWeight: 1 }"
@@ -162,17 +162,11 @@ def aql_shortest_path(
         else ""
     )
     query = f"""
-        FOR p IN {direction} SHORTEST_PATH @start_id TO @target_id GRAPH @graph_name
+        FOR v, e IN {direction} SHORTEST_PATH @start_id TO @target_id GRAPH @graph_name
             {weight_opt}
-            RETURN {{
-                path: p.vertices[*]._key,
-                edges: p.edges[*]._key,
-                weights: p.edges[*].weight,
-                total_weight: SUM(p.edges[*].weight),
-                hops: LENGTH(p.edges)
-            }}
+            RETURN {{ vertex: v._key, weight: e.weight }}
     """
-    return _run_timed_aql(
+    kq = _run_timed_aql(
         db,
         query,
         {
@@ -181,6 +175,11 @@ def aql_shortest_path(
             "graph_name": config.GRAPH_NAME,
         },
     )
+    dong = kq["results"]
+    kq["path"] = [r["vertex"] for r in dong]
+    kq["hops"] = max(len(dong) - 1, 0)
+    kq["total_weight"] = sum((r["weight"] or 0) for r in dong[1:])
+    return kq
 
 
 def aql_k_shortest_paths(
@@ -371,8 +370,9 @@ def run_pregel_pagerank(
         kwargs: Dict[str, Any] = {
             "store": store,
             "max_gss": max_gss,
-            "threshold": threshold,
-        }
+            }
+        if "algorithm_params" in sig:
+            kwargs["algorithm_params"] = {"threshold": threshold}
         if "result_field" in sig:
             kwargs["result_field"] = "pagerank"
         elif "extra_params" in sig:
