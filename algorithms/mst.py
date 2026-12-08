@@ -1,6 +1,10 @@
 import heapq
+from itertools import count
 
-
+def _khoa(x):
+    x = str(x)
+    return x.split("/")[-1] if "/" in x else x
+    
 def _chuan_hoa_canh(edges):
     """Chuyển đổi các cạnh đầu vào (tuple/list hoặc dict từ ArangoDB) về dạng (u, v, weight, raw_edge)."""
     ds_canh = []
@@ -9,7 +13,7 @@ def _chuan_hoa_canh(edges):
             w = e.get("weight")
             if w is None:
                 w = 1
-            ds_canh.append((e["_from"], e["_to"], w, e))
+            ds_canh.append((_khoa(e["_from"]), _khoa(e["_to"]), w, e))
         else:
             w = e[2] if len(e) >= 3 else 1
             if w is None:
@@ -47,6 +51,7 @@ class UnionFind:
 
 def kruskal(vertices, edges):
     """Thuật toán Kruskal tìm Cây khung nhỏ nhất (MST) bằng Union-Find."""
+    vertices = list(vertices)
     if not vertices:
         return {"mst_edges": [], "total_weight": 0.0, "connected": True}
 
@@ -73,27 +78,28 @@ def kruskal(vertices, edges):
 
 def prim(vertices, edges, start=None):
     """Thuật toán Prim tìm Cây khung nhỏ nhất (MST) bằng Min-Heap."""
+    vertices = list(vertices)
     if not vertices:
-        return {"mst_edges": [], "total_weight": 0.0}
+        return {"mst_edges": [], "total_weight": 0.0, "connected": True}
 
     adj = {v: [] for v in vertices}
     for u, v, w, raw_edge in _chuan_hoa_canh(edges):
-        if u in adj and v in adj:
+        if u in adj and v in adj and u != v:
             adj[u].append((w, v, raw_edge))
             adj[v].append((w, u, raw_edge))
 
     start_node = start if (start is not None and start in adj) else vertices[0]
     visited = {start_node}
     min_heap = []
-
+    dem=count()
     for w, nxt, raw_edge in adj[start_node]:
-        heapq.heappush(min_heap, (w, start_node, nxt, raw_edge))
+        heapq.heappush(min_heap, (w, next(dem), nxt, raw_edge))
 
     mst_edges = []
     total_weight = 0.0
 
     while min_heap and len(visited) < len(vertices):
-        w, u, v, raw_edge = heapq.heappop(min_heap)
+        w, _, v, raw_edge = heapq.heappop(min_heap)
         if v in visited:
             continue
 
@@ -103,9 +109,10 @@ def prim(vertices, edges, start=None):
 
         for next_w, nxt, next_raw in adj[v]:
             if nxt not in visited:
-                heapq.heappush(min_heap, (next_w, v, nxt, next_raw))
+                heapq.heappush(min_heap, (next_w, next(dem), nxt, next_raw))
 
-    return {"mst_edges": mst_edges, "total_weight": total_weight}
+    return {"mst_edges": mst_edges, "total_weight": total_weight,
+        "connected": len(visited) == len(vertices)}
 
 
 def graph_to_weighted_edges(g):
