@@ -49,6 +49,8 @@ def _kiem_tra_lien_thong(vertices, edges):
 
 
 def check_euler(vertices, edges, directed=False):
+    vs = set(vertices)
+    edges = [(u, v) for u, v in edges if u in vs and v in vs]
     if not edges:
         return {"type": "none", "reason": "Khong co canh"}
 
@@ -128,7 +130,8 @@ def find_euler_path(vertices, edges, directed=False):
     return ket_qua
 
 
-def find_hamiltonian_path(vertices, edges, directed=False, cycle=False, limit=12):
+def find_hamiltonian_path(vertices, edges, directed=False, cycle=False, limit=10):
+    vertices = list(vertices)
     n = len(vertices)
     if n > limit:
         raise ValueError("Hamilton la NP-day-du, chi chay do thi nho")
@@ -141,7 +144,9 @@ def find_hamiltonian_path(vertices, edges, directed=False, cycle=False, limit=12
 
     adj = {v: set() for v in vertices}
     for u, v in edges:
-        if u != v:
+        if u not in adj or v not in adj:
+            continue
+        if u != v and u in adj and v in adj: 
             adj[u].add(v)
             if not directed:
                 adj[v].add(u)
@@ -185,6 +190,17 @@ def graph_to_edges(g):
     edges = list({tuple(sorted((u, v))) for u in g for v, _ in g[u]})
     return vertices, edges
 
+def graph_to_directed_edges(g):
+    vertices = list(g)
+    edges = [(u, v) for u in g for v, _ in g[u]]
+    return vertices, edges
+    
+def so_mau(mau):
+    return max(mau.values()) + 1 if mau else 0
+
+def kiem_tra_to_mau(edges, mau):
+    return all(mau[u] != mau[v] for u, v in edges if u != v)
+    
 if __name__ == "__main__":
     v_test = ["A", "B", "C", "D"]
     e_test = [("A", "B"), ("B", "C"), ("C", "D"), ("D", "A"), ("A", "C")]
