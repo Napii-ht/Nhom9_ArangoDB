@@ -4,7 +4,7 @@ from collections import deque
 sys.setrecursionlimit(20000)  # cho phép đệ quy sâu hơn (mặc định chỉ ~1000)
 
 
-def bfs(g, start):
+def bfs(g, start, max_depth=None):
     """BFS - duyệt theo tầng"""
     order = []
     depth = {start: 0}
@@ -14,6 +14,8 @@ def bfs(g, start):
     while hang_doi:
         dinh = hang_doi.popleft()
         order.append(dinh)
+        if max_depth is not None and depth[dinh] >= max_depth:
+            continue
         for ke, _ in g.get(dinh, []):
             if ke not in depth:
                 depth[ke] = depth[dinh] + 1
@@ -26,25 +28,27 @@ def bfs(g, start):
 def dfs(g, start):
     """DFS - duyệt theo chiều sâu."""
     order = []
+    parent = {}
     visited = set()
-    ngan_xep = [start]
+    ngan_xep = [(start, None)]
 
     while ngan_xep:
-        dinh = ngan_xep.pop()
+        dinh, cha = ngan_xep.pop()
         if dinh in visited:
             continue
         visited.add(dinh)
+        parent[dinh] = cha
         order.append(dinh)
         for ke, _ in reversed(g.get(dinh, [])):
             if ke not in visited:
-                ngan_xep.append(ke)
+                ngan_xep.append((ke, dinh))
 
-    return order
+    return order, parent
 
 
 def find_cycles(g):
     """Tìm chu trình (đồ thị có hướng) bằng DFS ba màu.
-    Nguyên lý: 0 = chưa thăm, 1 = đang đi, 2 = xong.    """
+    Nguyên lý: 0 = chưa thăm, 1 = đang đi, 2 = xong"""
     mau = {}
     duong_di = []
     ket_qua = []
@@ -96,7 +100,7 @@ def kiem_tra(ten, ket_qua, mong_doi):
 
 if __name__ == "__main__":
     kiem_tra("BFS", bfs(DO_THI_THU, "A")[0], ["A", "B", "C", "D", "E", "F"])
-    kiem_tra("DFS", dfs(DO_THI_THU, "A"), ["A", "B", "D", "F", "C", "E"])
+    kiem_tra("DFS", dfs(DO_THI_THU, "A")[0], ["A", "B", "D", "F", "C", "E"])
     kiem_tra("Chu trình (không có)", find_cycles(DO_THI_THU), [])
     kiem_tra("Chu trình (có)", find_cycles(DO_THI_CHU_TRINH),
              [["A", "B", "C", "A"], ["D", "E", "D"]])
