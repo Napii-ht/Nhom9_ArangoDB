@@ -52,7 +52,7 @@ def load_graph(co_so_du_lieu: StandardDatabase) -> Tuple[Dict[str, dict], DoThiK
     adj:   {key: [(neighbor_key, weight), ...]}
     """
     cac_nut: Dict[str, dict] = {}
-    for tai_lieu in co_so_du_lieu.collection(config.VERTEX_COL).all():
+    for tai_lieu in co_so_du_lieu.aql.execute("FOR v IN @@col RETURN v",bind_vars={"@@col": config.VERTEX_COL},):
         khoa = tai_lieu["_key"]
         cac_nut[khoa] = tai_lieu
 
@@ -60,7 +60,7 @@ def load_graph(co_so_du_lieu: StandardDatabase) -> Tuple[Dict[str, dict], DoThiK
     for khoa in cac_nut:
         danh_sach_ke[khoa] = []
 
-    for canh in co_so_du_lieu.collection(config.EDGE_COL).all():
+    for canh in co_so_du_lieu.aql.execute("FOR e IN @@col RETURN { _from: e._from, _to: e._to, weight: e[@w] }",bind_vars={"@@col": config.EDGE_COL, "w": config.WEIGHT_FIELD},):
         dinh_nguon = _lay_khoa_dinh(str(canh.get("_from", "")))
         dinh_dich = _lay_khoa_dinh(str(canh.get("_to", "")))
 
