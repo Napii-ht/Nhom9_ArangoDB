@@ -5,9 +5,9 @@ import db
 import data_gen
 import aql_queries as aql
 from algorithms.traversal import bfs, dfs, find_cycles
-from algorithms.shortpath import dijkstra, bellman_ford
+from algorithms.shortest_path import dijkstra, bellman_ford
 
-# (số nút thường, số cạnh nền). Không đặt mức quá lớn vì find_cycles Python dùng đệ quy.
+# (số nút thường, số cạnh nền).
 CAC_MUC = [("Nhỏ", 200, 600), ("Vừa", 1000, 3000), ("Lớn", 5000, 15000)]
 NGUON = "N0"
 DO_SAU = 3
