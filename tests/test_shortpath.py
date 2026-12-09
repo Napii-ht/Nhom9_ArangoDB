@@ -1,4 +1,4 @@
-from algorithms.shortpath import dijkstra, bellman_ford, truy_vet, VO_CUC
+from algorithms.shortest_path import dijkstra, bellman_ford, truy_vet, VO_CUC
 
 
 def test_dijkstra_basic():
